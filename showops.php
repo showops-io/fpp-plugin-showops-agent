@@ -1085,7 +1085,8 @@ var showopsPage = (function () {
     }
     return fetch(url(extra), opts).then(function (r) { return r.text(); }).then(parse);
   }
-  function reload() { window.location.replace(window.location.pathname + window.location.search); }
+  // GET this same plugin page again (never a re-POST). It never leaves FPP.
+  function reload() { window.location.assign(window.location.pathname + window.location.search); }
   return { call: call, reload: reload };
 })();
 </script>
@@ -1294,7 +1295,7 @@ var showopsPage = (function () {
     ensureCode(true).then(function () {
       return showopsPage.call('GET', { format: 'status' });
     }).then(function () {
-      if (tab) tab.location.replace('<?php echo h(showops_connect_base_url($config)); ?>/connect#code=' + encodeURIComponent(session.code));
+      if (tab) tab.location.assign('<?php echo h(showops_connect_base_url($config)); ?>/connect#code=' + encodeURIComponent(session.code));
       showopsPage.reload();
     }).catch(function (e) {
       if (tab) tab.close();
