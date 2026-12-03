@@ -773,7 +773,13 @@ if ($enrolled) {
 // The page's own scripts: a status check (GET) and the Sign in button (POST).
 $wantsJson = isset($_REQUEST['format']) ? (string)$_REQUEST['format'] : '';
 if ($wantsJson === 'status' && $_SERVER['REQUEST_METHOD'] === 'GET') {
-  echo showops_json_envelope(array('step' => showops_public_step($step)));
+  $statusReply = array('step' => showops_public_step($step));
+  if ($step !== 'paired') {
+    // Lets the page show what the agent is doing while it waits for the key.
+    $statusReply['last_log'] = substr($lastLog, 0, 300);
+    $statusReply['running'] = agent_is_running();
+  }
+  echo showops_json_envelope($statusReply);
   exit;
 }
 if ($wantsJson === 'json' && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -952,6 +958,10 @@ function ago_text($when) {
 
           <div id="showops-done" class="showops-signin-step" data-step="done" hidden>
             <div class="alert alert-success mb-0" role="status" id="showops-done-text">Connected. Finishing setup on this player…</div>
+            <div id="showops-done-stuck" class="mt-3" hidden>
+              <p class="text-body-secondary small mb-2 text-break" id="showops-done-log"></p>
+              <button class="btn btn-outline-secondary" type="button" id="showops-done-restart">Restart agent</button>
+            </div>
           </div>
 
           <div class="alert alert-danger mt-3 mb-0" id="showops-js-error" role="alert" hidden></div>
@@ -1218,11 +1228,27 @@ var showopsPage = (function () {
       showopsPage.call('GET', { format: 'status' }).then(function (r) {
         if (r.step === 'paired') { showopsPage.reload(); return; }
         tries += 1;
-        if (tries === 30) el('showops-done-text').textContent = 'Connected' + where + '. Still waiting for this player to check in. If this takes more than a minute, click Restart agent below.';
+        // Still nothing after about 20 seconds: nudge the agent once more.
+        if (tries === 10) showopsPage.call('POST', { format: 'json' }, { action: 'restart' }).catch(function () {});
+        if (tries >= 30) {
+          el('showops-done-text').textContent = r.running === false
+            ? 'Connected' + where + ', but the ShowOps agent on this player is not running, so it cannot collect its key. Click Restart agent.'
+            : 'Connected' + where + '. Still waiting for this player to check in. Click Restart agent. If it still waits, send the agent log below to ShowOps support.';
+          el('showops-done-log').textContent = r.last_log ? ('Agent log: ' + r.last_log) : '';
+          el('showops-done-stuck').hidden = false;
+        }
         setTimeout(check, 2000);
       }).catch(function () { setTimeout(check, 3000); });
     })();
   }
+
+  el('showops-done-restart').addEventListener('click', function () {
+    var button = el('showops-done-restart');
+    busy(button, true, 'Restarting…');
+    showopsPage.call('POST', { format: 'json' }, { action: 'restart' }).then(function () {
+      busy(button, false);
+    }).catch(function (e) { busy(button, false); showError(e.message); });
+  });
 
   el('showops-signin-form').addEventListener('submit', function (event) {
     event.preventDefault();
