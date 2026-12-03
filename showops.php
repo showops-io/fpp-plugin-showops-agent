@@ -778,6 +778,8 @@ if ($wantsJson === 'status' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     // Lets the page show what the agent is doing while it waits for the key.
     $statusReply['last_log'] = substr($lastLog, 0, 300);
     $statusReply['running'] = agent_is_running();
+    // The agent stamps what ShowOps last answered (PENDING, CLAIMED, ...).
+    $statusReply['pairing_status'] = substr((string)$pairingStatus, 0, 32);
   }
   echo showops_json_envelope($statusReply);
   exit;
@@ -1055,6 +1057,7 @@ function ago_text($when) {
       <div class="card-body small">
         <?php if ($deviceId !== ''): ?><div>Device ID: <span class="font-monospace"><?php echo h($deviceId); ?></span></div><?php endif; ?>
         <div>Installed: <?php echo h($installed ? 'yes' : 'no'); ?> · Running: <?php echo h($running ? 'yes' : 'no'); ?> · Arch: <?php echo h($arch); ?></div>
+        <?php if ($pairingStatus !== '' && !$enrolled): ?><div>Sign-in status from ShowOps: <?php echo h($pairingStatus); ?></div><?php endif; ?>
         <div class="text-break mt-1">Last log: <?php echo h($lastLog !== '' ? $lastLog : 'none'); ?></div>
       </div>
     </div>

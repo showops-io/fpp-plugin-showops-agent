@@ -30,11 +30,12 @@ export FPP_MONITOR_AGENT_CONFIG="$CONFIG_PATH"
 export SHOWOPS_CONFIG_PATH="$CONFIG_PATH"
 
 # One FPP-managed log. The agent reopens it on SIGHUP and when the inode changes.
-mkdir -p "$(dirname "$CONFIG_PATH")" "$(dirname "$LOG_FILE")"
-if ! touch "$LOG_FILE"; then
-  echo "fpp-monitor-agent cannot write $LOG_FILE" >&2
-  exit 1
+mkdir -p "$(dirname "$CONFIG_PATH")" "$(dirname "$LOG_FILE")" || true
+if touch "$LOG_FILE" 2>/dev/null; then
+  export FPP_MONITOR_AGENT_LOG="$LOG_FILE"
+else
+  # Never stay offline over a log file: run anyway and log to the journal.
+  echo "fpp-monitor-agent cannot write $LOG_FILE; logging to the journal instead" >&2
+  unset FPP_MONITOR_AGENT_LOG
 fi
-
-export FPP_MONITOR_AGENT_LOG="$LOG_FILE"
 exec "$BIN_PATH" --config "$CONFIG_PATH"
