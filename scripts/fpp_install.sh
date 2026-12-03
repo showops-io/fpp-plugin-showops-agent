@@ -263,6 +263,13 @@ else
     run_privileged chown -R fpp:fpp "$PLUGINDATA_DIR" || true
     run_privileged chmod 700 "$PLUGINDATA_DIR" || true
     run_privileged chmod 600 "$CONFIG_PATH" || true
+    # This script runs as root (FPP runs it with sudo), so on a new player the
+    # log above was just created owned by root. The agent runs as fpp and its
+    # start script stopped when it could not write the log, so a freshly
+    # installed player never ran the agent and never finished signing in.
+    if [[ -f "$LOG_FILE" ]]; then
+      run_privileged chown fpp:fpp "$LOG_FILE" || true
+    fi
   else
     run_cmd chmod 700 "$PLUGINDATA_DIR" || true
     run_cmd chmod 600 "$CONFIG_PATH" || true
